@@ -8,5 +8,5 @@ Usage: `FROM nerdsandcompany/docker-heroku-craft`
 * Nginx
 * PHP 8.5.x with Redis and Imagick
 * Composer 2.x
-* Node 18.x
+* Node 24.x
 * Yarn 1.22.x
