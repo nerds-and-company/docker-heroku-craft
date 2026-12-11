@@ -1,7 +1,7 @@
 ARG HEROKU_PLATFORM_VERSION=24
 
 # Inherit from Heroku's stack
-FROM heroku/heroku:${HEROKU_PLATFORM_VERSION}
+FROM --platform=linux/amd64 heroku/heroku:${HEROKU_PLATFORM_VERSION}
 LABEL org.opencontainers.image.authors="Nerds & Company"
 
 USER root
@@ -14,8 +14,8 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Possible php extension versions can be found with `aws s3 ls s3://lang-php --recursive |grep heroku-$HEROKU_PLATFORM_VERSION-stable`
 ARG HEROKU_PLATFORM_VERSION
 ENV PHP_VERSION=8.5.13
-ENV REDIS_EXT_VERSION=6.2.0
-ENV IMAGICK_EXT_VERSION=3.7.0
+ENV REDIS_EXT_VERSION=6.3.0
+ENV IMAGICK_EXT_VERSION=3.8.1
 ENV NGINX_VERSION=1.24.0
 ENV NODE_ENGINE=24.22.3
 ENV COMPOSER_VERSION=2.8.8
@@ -44,8 +44,12 @@ RUN curl --silent --location  https://heroku-buildpack-php.s3.dualstack.us-east-
 # Config
 RUN mkdir -p /app/.heroku/php/etc/php/conf.d
 RUN curl --silent --location https://raw.githubusercontent.com/heroku/heroku-buildpack-php/5a770b914549cf2a897cbbaf379eb5adf410d464/conf/php/php.ini > /app/.heroku/php/etc/php/php.ini
-RUN curl --silent --location https://lang-php.s3.amazonaws.com/dist-heroku-$HEROKU_PLATFORM_VERSION-amd64-stable/extensions/no-debug-non-zts-20240924/redis-$REDIS_EXT_VERSION.tar.gz | tar xz -C /app/.heroku/php
-RUN curl --silent --location https://lang-php.s3.amazonaws.com/dist-heroku-$HEROKU_PLATFORM_VERSION-amd64-stable/extensions/no-debug-non-zts-20240924/imagick-$IMAGICK_EXT_VERSION.tar.gz | tar xz -C /app/.heroku/php
+RUN curl -fsSL "https://heroku-buildpack-php.s3.dualstack.us-east-1.amazonaws.com/dist-heroku-${HEROKU_PLATFORM_VERSION}-amd64-stable/ext-redis-${REDIS_EXT_VERSION}_php-${PHP_VERSION%.*}.tar.gz" -o /tmp/redis.tar.gz \
+    && tar -xzf /tmp/redis.tar.gz -C /app/.heroku/php \
+    && rm /tmp/redis.tar.gz
+RUN curl -fsSL "https://heroku-buildpack-php.s3.dualstack.us-east-1.amazonaws.com/dist-heroku-${HEROKU_PLATFORM_VERSION}-amd64-stable/ext-imagick-${IMAGICK_EXT_VERSION}_php-${PHP_VERSION%.*}.tar.gz" -o /tmp/imagick.tar.gz \
+    && tar -xzf /tmp/imagick.tar.gz -C /app/.heroku/php \
+    && rm /tmp/imagick.tar.gz
 
 # Enable all optional exts
 RUN echo "\n\
@@ -69,6 +73,9 @@ extension=sqlite3.so \n\
 extension=pdo_sqlite.so \n\
 extension=xsl.so\n\
 " >> /app/.heroku/php/etc/php/php.ini
+
+# Verify redis and imagick extensions
+RUN php --ri redis && php --ri imagick
 
 # Install xdebug (but don't enable) (Beta for php 7.3)
 RUN apt-get update && apt-get -y install gcc make autoconf libc-dev pkg-config php-xdebug
