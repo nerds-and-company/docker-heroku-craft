@@ -90,7 +90,7 @@ RUN curl --silent --location https://nodejs.org/dist/v$NODE_ENGINE/node-v$NODE_E
 RUN apt-get install -y build-essential
 
 # Install Yarn
-RUN curl --silent --location https://yarnpkg.com/downloads/$YARN_VERSION/yarn-v$YARN_VERSION.tar.gz | tar --strip-components=1 -xz -C /app/.heroku/node
+RUN curl --silent --fail --location https://github.com/yarnpkg/yarn/releases/download/v$YARN_VERSION/yarn-v$YARN_VERSION.tar.gz | tar --strip-components=1 -xz -C /app/.heroku/node
 
 # copy dep files first so Docker caches the install step if they don't change
 ONBUILD COPY composer.lock /app/user/
